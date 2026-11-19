@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>受付</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2E3A59;--mute:#5A6478;--line:#C9CEDA;--bg:#FFFBF2;--accent:#D9480F;--deep:#A6360B;--sun:#FFD23F;--err:#B93A0B;--ok:#0B7285}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.7;font-weight:500;
+  font-family:"M PLUS Rounded 1c","BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px 56px}
+h1{font-size:20px;margin:0 0 12px;font-weight:800}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;background:#fff;color:var(--accent);border:2px solid var(--accent);padding:10px;font-size:17px;box-shadow:none}
+.tabs button[aria-pressed=true]{background:var(--accent);color:#fff}
+button{width:100%;font:inherit;font-weight:800;font-size:18px;padding:16px;border:0;border-radius:99px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--deep)}
+button[disabled]{opacity:.55;cursor:wait}
+button.ghost{background:#fff;color:var(--accent);border:2px solid var(--accent);box-shadow:none}
+button.small{width:auto;font-size:16px;padding:8px 16px}
+input[type=text]{width:100%;font:inherit;padding:14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
+.row{display:flex;gap:8px;margin:16px 0 12px}
+.row input{flex:1;min-width:0} .row button{width:auto;white-space:nowrap;box-shadow:none}
+.cam{margin:12px 0;background:#000;border-radius:20px;overflow:hidden}
+.cam video{display:block;width:100%;max-height:52vh;object-fit:cover}
+.card{background:#fff;border:2px solid var(--sun);border-radius:20px;padding:14px 16px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 6px;font-weight:800}
+.person{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line)}
+.person:first-of-type{border-top:0}
+.person input{width:26px;height:26px;margin-top:4px;accent-color:var(--accent);flex:none}
+.person .who{flex:1;min-width:0}
+.name{font-size:20px;font-weight:800;line-height:1.4}
+.meta{color:var(--mute);font-size:16px}
+.tag{display:inline-block;font-size:16px;font-weight:800;border-radius:99px;padding:0 12px;margin:2px 6px 2px 0;border:1.5px solid currentColor}
+.tag.ok{color:var(--ok)} .tag.warn{color:var(--err)} .tag.kind{color:var(--ink);background:var(--sun);border-color:var(--sun)}
+.seat{border-top:1px solid var(--line);padding:14px 0;text-align:center}
+.seat:first-of-type{border-top:0}
+.seat .no{font-size:64px;font-weight:800;color:var(--accent);line-height:1.15;font-variant-numeric:tabular-nums}
+.seat .no small{font-size:20px;margin-left:4px}
+.msg{color:var(--err);font-weight:800;min-height:1em;margin:8px 0}
+.big{font-size:40px;font-weight:800;color:var(--accent);line-height:1.2;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cell{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-variant-numeric:tabular-nums}
+.cell b{display:block;font-size:20px;color:var(--accent);font-weight:800}
+.cell span{font-size:16px;color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+<script src="api.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="title">受付</h1>
+  <div class="tabs">
+    <button type="button" id="tab-desk" aria-pressed="true">受付する</button>
+    <button type="button" id="tab-status" aria-pressed="false">状況を見る</button>
+  </div>
+  <p class="msg" id="msg" role="alert"></p>
+
+  <!-- 探す -->
+  <div id="view-find">
+    <button type="button" id="cam-on">カメラで受付票を読む</button>
+    <div class="cam" id="cam" hidden><video id="video" playsinline muted></video></div>
+    <button type="button" class="ghost" id="cam-off" hidden>カメラを止める</button>
+    <div class="row">
+      <input type="text" id="q" placeholder="お名前・会社名・受付番号で探す" autocomplete="off" enterkeyhint="search">
+      <button type="button" id="search">探す</button>
+    </div>
+    <div id="results"></div>
+  </div>
+
+  <!-- 受付結果 -->
+  <div id="view-done" hidden>
+    <div class="card"><h2>受付しました</h2><div id="seats"></div></div>
+    <button type="button" id="next">次の方へ</button>
+  </div>
+
+  <!-- 状況 -->
+  <div id="view-status" hidden>
+    <div class="card">
+      <div class="meta">受付済み／お申し込み</div>
+      <div class="big"><span id="s-arrived">–</span> ／ <span id="s-total">–</span> 名</div>
+    </div>
+    <div class="card" id="s-tables-card" hidden>
+      <h2>テーブルごとの人数</h2>
+      <p class="meta" style="margin:0 0 8px">着席した人数／席数（かっこ内は、来賓などの取り置き）</p>
+      <div class="grid" id="s-tables"></div>
+    </div>
+    <button type="button" class="ghost" id="s-reload">最新にする</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+<script>
+(function(){
+  var SCAN_INTERVAL_MS = 180;   // often enough to feel instant, light enough for older phones
+  var SCAN_MAX_WIDTH = 640;     // a ticket QR is large on screen; a bigger frame only slows decoding
+  var key = '', stream = null, timer = null, camWanted = false;
+
+  function $(id){ return document.getElementById(id); }
+  function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  function say(m){ $('msg').textContent = m || ''; }
+  function call(){ return google.script.run.withFailureHandler(function(err){ say((err && err.message) || '通信がうまくいきませんでした。'); busy(false); }); }
+  function busy(on){ [].forEach.call(document.querySelectorAll('button'), function(b){ b.disabled = on; }); }
+  function view(name){
+    ['find', 'done', 'status'].forEach(function(v){ $('view-' + v).hidden = v !== name; });
+    $('tab-desk').setAttribute('aria-pressed', name !== 'status');
+    $('tab-status').setAttribute('aria-pressed', name === 'status');
+  }
+
+  // ---- 探す ----
+  function lookup(query){
+    say(''); busy(true);
+    call().withSuccessHandler(function(parties){
+      busy(false);
+      var box = $('results'); box.textContent = '';
+      if (!parties.length) { say('見つかりませんでした。お名前の一部や受付番号でもう一度お試しください。'); return; }
+      parties.forEach(function(p){ box.appendChild(partyCard(p)); });
+    }).staffLookup(key, query);
+  }
+
+  function partyCard(p){
+    var card = el('div', 'card');
+    p.members.forEach(function(m){
+      var row = el('label', 'person');
+      var cb = el('input'); cb.type = 'checkbox'; cb.value = m.entryNo;
+      cb.checked = !m.arrived; cb.disabled = m.arrived;
+      row.appendChild(cb);
+      var who = el('div', 'who');
+      who.appendChild(el('div', 'name', m.name + ' 様'));
+      who.appendChild(el('div', 'meta', [m.entryNo, m.company, m.title].filter(String).join('・')));
+      var tags = el('div');
+      if (m.kind && m.kind !== '一般' && m.kind !== '同行') tags.appendChild(el('span', 'tag kind', m.kind));
+      if (m.pay) tags.appendChild(el('span', m.paid ? 'tag ok' : 'tag warn', m.paid ? '入金 ' + m.paid : '未入金（' + m.pay + '）'));
+      if (m.arrived) tags.appendChild(el('span', 'tag ok', '受付済み ' + m.arrivedAt + (m.table ? '・' + m.table + '番' : '')));
+      who.appendChild(tags);
+      if (m.note) who.appendChild(el('div', 'meta', '連絡事項：' + m.note));
+      if (m.arrived) {
+        var undo = el('button', 'ghost small', '受付を取り消す'); undo.type = 'button'; undo.style.marginTop = '6px';
+        undo.addEventListener('click', function(ev){
+          ev.preventDefault();
+          if (!confirm(m.name + ' 様の受付を取り消しますか？')) return;
+          busy(true);
+          call().withSuccessHandler(function(res){
+            busy(false);
+            if (!res.ok) { say(res.message); return; }
+            lookup(m.entryNo);
+          }).staffUndo(key, m.entryNo);
+        });
+        who.appendChild(undo);
+      }
+      row.appendChild(who);
+      card.appendChild(row);
+    });
+    if (p.members.some(function(m){ return !m.arrived; })) {
+      var go = el('button', '', '選んだ方を受付する'); go.type = 'button';
+      go.addEventListener('click', function(){
+        var ids = [].filter.call(card.querySelectorAll('input:checked:not(:disabled)'), Boolean).map(function(c){ return c.value; });
+        if (!ids.length) { say('受付する方にチェックを入れてください。'); return; }
+        say(''); busy(true);
+        call().withSuccessHandler(function(res){
+          busy(false);
+          if (!res.ok) { say(res.message); return; }
+          showSeats(res.members);
+        }).staffCheckIn(key, ids);
+      });
+      card.appendChild(go);
+    }
+    return card;
+  }
+
+  function showSeats(members){
+    stopCamera();
+    var box = $('seats'); box.textContent = '';
+    members.forEach(function(m){
+      var s = el('div', 'seat');
+      s.appendChild(el('div', 'name', m.name + ' 様'));
+      if (m.table) {
+        var no = el('div', 'no', m.table); no.appendChild(el('small', '', '番テーブル')); s.appendChild(no);
+      } else {
+        // No number = seated by hand: a guest of honour, an organizer, or every table is full.
+        s.appendChild(el('div', 'meta', m.drawn ? 'お席は幹事がご案内します（空きテーブルなし）' : 'お席は幹事がご案内します'));
+      }
+      box.appendChild(s);
+    });
+    view('done'); window.scrollTo(0, 0);
+  }
+
+  // ---- カメラ ----
+  function startCamera(){
+    say('');
+    // Two different causes, two different remedies: say which one it is.
+    if (typeof jsQR !== 'function') {
+      say('QRを読む部品を読み込めませんでした。ページを開き直すか、お名前か受付番号で探してください。'); return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      say('このブラウザではカメラを使えません。ChromeかSafariで開き直すか、お名前か受付番号で探してください。'); return;
+    }
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }).then(function(s){
+      stream = s; camWanted = true;
+      var v = $('video'); v.srcObject = s; v.play();
+      $('cam').hidden = false; $('cam-off').hidden = false; $('cam-on').hidden = true;
+      var cv = document.createElement('canvas'), ctx = cv.getContext('2d', { willReadFrequently: true });
+      timer = setInterval(function(){
+        if (!v.videoWidth) return;
+        var scale = Math.min(1, SCAN_MAX_WIDTH / v.videoWidth);
+        cv.width = Math.round(v.videoWidth * scale); cv.height = Math.round(v.videoHeight * scale);
+        ctx.drawImage(v, 0, 0, cv.width, cv.height);
+        var hit = jsQR(ctx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height);
+        if (hit && hit.data) {
+          // Tickets carry their URL (…?t=token); older ones carry the bare token.
+          var m = /[?&]t=([\w-]+)/.exec(hit.data);
+          stopCamera(); camWanted = true; lookup(m ? m[1] : hit.data);
+        }
+      }, SCAN_INTERVAL_MS);
+    }).catch(function(){
+      say('カメラを使えませんでした。カメラの許可をご確認いただくか、お名前で探してください。');
+    });
+  }
+  function stopCamera(){
+    if (timer) { clearInterval(timer); timer = null; }
+    if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+    $('cam').hidden = true; $('cam-off').hidden = true; $('cam-on').hidden = false;
+  }
+
+  // ---- 状況 ----
+  function loadStatus(){
+    say(''); busy(true);
+    call().withSuccessHandler(function(s){
+      busy(false);
+      $('s-arrived').textContent = s.arrived; $('s-total').textContent = s.total;
+      var grid = $('s-tables'); grid.textContent = '';
+      $('s-tables-card').hidden = !s.tables.length;
+      s.tables.forEach(function(t){
+        var c = el('div', 'cell');
+        c.appendChild(el('span', '', t.no + '番'));
+        c.appendChild(el('b', '', t.arrived + '／' + s.perTable));
+        c.appendChild(el('span', '', t.reserved ? '（' + t.reserved + '）' : ' '));
+        grid.appendChild(c);
+      });
+    }).staffStatus(key);
+  }
+
+  $('cam-on').addEventListener('click', startCamera);
+  $('cam-off').addEventListener('click', function(){ camWanted = false; stopCamera(); });
+  $('search').addEventListener('click', function(){ lookup($('q').value); });
+  $('q').addEventListener('keydown', function(ev){ if (ev.key === 'Enter') lookup($('q').value); });
+  $('next').addEventListener('click', function(){
+    $('results').textContent = ''; $('q').value = ''; say(''); view('find');
+    if (camWanted) startCamera();   // keep scanning guest after guest without an extra tap
+  });
+  $('tab-desk').addEventListener('click', function(){ view('find'); });
+  $('tab-status').addEventListener('click', function(){ stopCamera(); view('status'); loadStatus(); });
+  $('s-reload').addEventListener('click', loadStatus);
+
+  google.script.url.getLocation(function(loc){
+    key = (loc.parameter && loc.parameter.k) || '';
+    google.script.run.withSuccessHandler(function(s){
+      $('title').textContent = document.title = '受付｜' + s.title;
+    }).getPublicSettings();
+    // First call doubles as the key check, so a wrong URL is told at once rather than at the first guest.
+    call().withSuccessHandler(function(){}).staffStatus(key);
+  });
+})();
+</script>
+</body>
+</html>

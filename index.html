@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>お申し込み</title>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2E3A59;--mute:#5A6478;--line:#C9CEDA;--bg:#FFFBF2;--accent:#D9480F;--deep:#A6360B;--sun:#FFD23F;--link:#0B7285;--err:#B93A0B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:17px;line-height:1.8;font-weight:500;
+  font-family:"M PLUS Rounded 1c","BIZ UDPGothic","Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif}
+.wrap{max-width:560px;margin:0 auto;padding:24px 16px 56px}
+.badge{display:inline-block;transform:rotate(-4deg);background:var(--sun);font-weight:800;font-size:16px;padding:2px 16px;border-radius:99px;margin-bottom:10px}
+h1{font-size:30px;line-height:1.4;margin:0 0 4px;font-weight:800}
+h1 span{background:linear-gradient(transparent 62%,var(--sun) 62%)}
+.sub{color:var(--mute);margin:0 0 20px}
+.info{background:#fff;border:2px solid var(--sun);border-radius:20px;padding:16px 18px;margin-bottom:24px}
+.info dl{margin:0;display:grid;grid-template-columns:4.5em 1fr;gap:4px 12px}
+.info dt{color:var(--mute)} .info dd{margin:0}
+.info a{color:var(--link);font-weight:800}
+.field{margin-bottom:18px}
+.note{background:#FFF3BF;border-radius:14px;padding:12px 16px;margin:0 0 22px}
+label,legend{display:block;font-weight:800;margin-bottom:4px;padding:0}
+.req{background:var(--sun);font-weight:800;font-size:16px;margin-left:8px;padding:0 10px;border-radius:99px}
+.hint{color:var(--mute);font-size:16px;font-weight:500;display:block}
+input[type=text],input[type=email],input[type=tel],textarea,select{width:100%;font:inherit;font-weight:500;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:var(--ink)}
+textarea{min-height:88px;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
+.guest{background:#fff;border:2px solid var(--sun);border-radius:20px;padding:14px 14px 0;margin-bottom:18px}
+.guest h2{font-size:17px;margin:0 0 8px;font-weight:800}
+fieldset{border:0;margin:0 0 18px;padding:0}
+.opt{display:flex;gap:10px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:8px;font-weight:500;cursor:pointer}
+.opt input{width:20px;height:20px;accent-color:var(--accent)}
+.hp{position:absolute;left:-9999px}
+button{width:100%;font:inherit;font-weight:800;font-size:18px;padding:16px;border:0;border-radius:99px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--deep)}
+button[disabled]{opacity:.55;cursor:wait}
+button.ghost{margin-top:18px;background:#fff;color:var(--accent);border:2px solid var(--accent);font-size:17px;padding:12px;box-shadow:none}
+.msg{color:var(--err);font-weight:800;margin:0 0 12px;min-height:1em}
+.privacy{color:var(--mute);font-size:16px;margin:0 0 20px}
+.done{background:#fff;border:2px solid var(--sun);border-radius:20px;padding:24px 18px;text-align:center}
+.no{font-size:44px;font-weight:800;color:var(--accent);line-height:1.2;margin:4px 0 12px;font-variant-numeric:tabular-nums}
+.qr{width:200px;margin:12px auto;background:#fff;padding:8px}
+.qr canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+a.link{display:block;margin-top:16px;padding:14px;border:2px solid var(--accent);border-radius:99px;color:var(--accent);font-weight:800;text-decoration:none}
+[hidden]{display:none!important}
+</style>
+<script src="api.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <p id="loading">読み込んでいます…</p>
+
+  <!-- 申し込みフォーム -->
+  <div id="view-form" hidden>
+    <span class="badge" id="badge"></span>
+    <h1><span id="title"></span></h1>
+    <p class="sub">参加お申し込み</p>
+    <div class="info"><dl>
+      <dt>日時</dt><dd><span id="date"></span><br><span id="time"></span></dd>
+      <dt>会場</dt><dd><span id="venue"></span><span id="address-line" hidden><br><span id="address"></span></span><span id="map-line" hidden><br><a id="map" href="#" target="_blank" rel="noopener">地図を開く</a></span></dd>
+      <dt id="parking-dt" hidden>駐車場</dt><dd id="parking" hidden style="white-space:pre-line"></dd>
+      <dt>会費</dt><dd id="fee"></dd>
+      <dt>締切</dt><dd id="deadline"></dd>
+    </dl></div>
+
+    <p id="closed" class="msg" hidden>申し込みの受付は終了しました。</p>
+
+    <form id="form" novalidate>
+      <p class="note">ご夫婦や従業員の方など、<b>複数名でのお申し込みもできます</b>。お一人が代表して、下の「参加人数」で人数をお選びください。</p>
+      <div class="field"><label for="name">お名前<span class="req">必須</span></label>
+        <input type="text" id="name" name="name" maxlength="40" autocomplete="name" required></div>
+      <div class="field"><label for="kana">フリガナ<span class="req">必須</span></label>
+        <input type="text" id="kana" name="kana" maxlength="40" required></div>
+      <div class="field"><label for="company">会社名・団体名<span class="req">必須</span></label>
+        <input type="text" id="company" name="company" maxlength="60" autocomplete="organization" required></div>
+      <div class="field"><label for="jobtitle">役職</label>
+        <input type="text" id="jobtitle" name="title" maxlength="40" autocomplete="organization-title"></div>
+      <div class="field"><label for="email">メールアドレス<span class="req">必須</span><span class="hint">受付票のご案内をお送りします</span></label>
+        <input type="email" id="email" name="email" maxlength="120" autocomplete="email" inputmode="email" required></div>
+      <div class="field"><label for="tel">携帯電話<span class="req">必須</span><span class="hint">当日のご連絡用です</span></label>
+        <input type="tel" id="tel" name="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></div>
+
+      <div class="field"><label for="party">参加人数<span class="req">必須</span><span class="hint">ご本人を含めた人数です。2名以上を選ぶと、ご一緒の方の入力欄が出ます</span></label>
+        <select id="party" name="party"></select></div>
+      <div id="guests"></div>
+
+      <div class="field"><label for="referrer">ご紹介者<span class="hint">ご紹介くださった方がいれば、お名前をお書きください（任意）</span></label>
+        <input type="text" id="referrer" name="referrer" maxlength="40"></div>
+
+      <fieldset><legend>会費のお支払い<span class="req">必須</span></legend><div id="pay"></div></fieldset>
+
+      <fieldset><legend>参加者一覧への掲載<span class="hint">当日、参加者どうしが見られる一覧に、お名前と会社名を載せます</span></legend>
+        <label class="opt"><input type="radio" name="listing" value="載せてよい" checked>載せてよい</label>
+        <label class="opt"><input type="radio" name="listing" value="載せない">載せない</label>
+      </fieldset>
+
+      <div class="field"><label for="note">ご連絡事項<span class="hint">食物アレルギーなどがあればお書きください</span></label>
+        <textarea id="note" name="note" maxlength="300"></textarea></div>
+
+      <div class="hp" aria-hidden="true"><label>このらんは空のままにしてください<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+      <p class="privacy">ご入力いただいた内容は、本会の運営（ご連絡・受付・お席のご案内）にのみ使い、会の終了後に消去します。</p>
+      <p class="msg" id="msg" role="alert"></p>
+      <button type="submit" id="submit">申し込む</button>
+    </form>
+    <p class="privacy" style="margin-top:20px">お問い合わせ：<span id="contact"></span></p>
+  </div>
+
+  <!-- 申し込み完了 -->
+  <div id="view-done" class="done" hidden>
+    <p style="margin:0"><b>お申し込みを受け付けました</b></p>
+    <p style="margin:12px 0 0;color:var(--mute)">受付番号</p>
+    <p class="no" id="done-no"></p>
+    <p style="margin:0">当日は「受付票」を受付でお見せください。<br>下のボタンから開いて、画面を保存しておくと安心です。</p>
+    <a class="link" id="done-link" href="#">受付票を開く</a>
+  </div>
+
+  <!-- 受付票 -->
+  <div id="view-ticket" class="done" hidden>
+    <p style="margin:0;color:var(--mute)" id="t-title"></p>
+    <p style="margin:0"><b>受付票</b></p>
+    <p style="margin:14px 0 0;font-size:22px;font-weight:700" id="t-name"></p>
+    <p style="margin:0;color:var(--mute)" id="t-company"></p>
+    <div class="qr" id="t-qr"></div>
+    <p style="margin:0;color:var(--mute)">受付番号</p>
+    <p class="no" id="t-no"></p>
+    <p style="margin:0;color:var(--mute)" id="t-seat-note"></p>
+    <p class="no" id="t-table" hidden></p>
+    <p style="margin:8px 0 0;color:var(--mute)" id="t-guests"></p>
+    <button type="button" class="ghost" id="t-reload">お席の表示を更新する</button>
+  </div>
+
+  <p id="view-error" class="msg" hidden>ページを表示できませんでした。URLをお確かめください。</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+(function(){
+  var QR_CELL = 6, QR_MARGIN = 2;
+  function $(id){ return document.getElementById(id); }
+  function show(id){ $('loading').hidden = true; $(id).hidden = false; }
+  function text(id, v){ $(id).textContent = v || ''; }
+
+  function renderForm(s){
+    document.title = s.title;
+    text('title', s.title); text('badge', s.date); text('date', s.date); text('time', s.time); text('venue', s.venue);
+    text('fee', s.fee); text('deadline', s.deadline); text('contact', s.contact);
+    var box = $('pay');
+    s.payOptions.forEach(function(opt, i){
+      var label = document.createElement('label'); label.className = 'opt';
+      var input = document.createElement('input');
+      input.type = 'radio'; input.name = 'pay'; input.value = opt; if (i === 0) input.checked = true;
+      label.appendChild(input); label.appendChild(document.createTextNode(opt));
+      box.appendChild(label);
+    });
+    if (s.address) { text('address', s.address); $('address-line').hidden = false; }
+    if (s.mapUrl) { $('map').href = s.mapUrl; $('map-line').hidden = false; }
+    if (s.parking) { text('parking', s.parking); $('parking-dt').hidden = false; $('parking').hidden = false; }
+    var party = $('party');
+    for (var n = 1; n <= s.maxParty; n++){
+      var o = document.createElement('option'); o.value = n; o.textContent = n + '名' + (n === 1 ? '（ご本人のみ）' : '');
+      party.appendChild(o);
+    }
+    party.addEventListener('change', function(){ renderGuests(Number(party.value) - 1); });
+    if (!s.open) { $('closed').hidden = false; $('form').hidden = true; }
+    show('view-form');
+  }
+
+  // One input block per companion. Existing blocks are kept so typed names survive a change of the number.
+  function renderGuests(count){
+    var box = $('guests');
+    while (box.children.length > count) box.removeChild(box.lastChild);
+    for (var i = box.children.length; i < count; i++){
+      var d = document.createElement('div'); d.className = 'guest';
+      d.innerHTML = '<h2>同行する方 ' + (i + 1) + '</h2>' +
+        '<div class="field"><label>お名前<span class="req">必須</span><input type="text" data-g="name" maxlength="40"></label></div>' +
+        '<div class="field"><label>会社名・団体名<span class="hint">空欄の場合は、ご本人と同じとして受け付けます</span><input type="text" data-g="company" maxlength="60"></label></div>' +
+        '<div class="field"><label>役職<input type="text" data-g="title" maxlength="40"></label></div>';
+      box.appendChild(d);
+    }
+  }
+
+  // Seats appear after check-in. The page does not poll: 200 phones asking at once would crowd out the desk.
+  function showSeats(t){
+    text('t-table', t.table ? t.table + ' 番テーブル' : '');
+    $('t-table').hidden = !t.table;
+    text('t-seat-note', t.table ? 'お席' : 'お席は当日の受付でご案内します');
+    text('t-guests', t.guests && t.guests.length ? 'ご同行：' + t.guests.map(function(g){
+      return g.name + ' 様' + (g.table ? '（' + g.table + ' 番テーブル）' : '');
+    }).join('、') : '');
+  }
+
+  function renderTicket(t, title, token){
+    if (!t) { show('view-error'); return; }
+    text('t-title', title); text('t-name', t.name + ' 様'); text('t-company', t.company); text('t-no', t.entryNo);
+    showSeats(t);
+    $('t-reload').addEventListener('click', function(){
+      var b = $('t-reload'); b.disabled = true;
+      google.script.run
+        .withSuccessHandler(function(now){ if (now) showSeats(now); b.disabled = false; })
+        .withFailureHandler(function(){ b.disabled = false; })
+        .getTicket(token);
+    });
+    try {
+      // The QR holds this ticket's own URL: a phone's ordinary camera then opens the ticket instead of a web search.
+      // The staff screen picks the token out of it. Level L keeps the longer code coarse enough to scan off a screen.
+      var q = qrcode(0, 'L'); q.addData(t.url || token || t.entryNo);
+      q.make();
+      var n = q.getModuleCount(), size = (n + QR_MARGIN * 2) * QR_CELL;
+      var cv = document.createElement('canvas'); cv.width = size; cv.height = size;
+      var ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
+        if (q.isDark(r, c)) ctx.fillRect((c + QR_MARGIN) * QR_CELL, (r + QR_MARGIN) * QR_CELL, QR_CELL, QR_CELL);
+      }
+      $('t-qr').appendChild(cv);
+    } catch (e) { $('t-qr').hidden = true; }  // the number alone is enough at the desk
+    show('view-ticket');
+  }
+
+  function fail(){ show('view-error'); }
+
+  $('form').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var form = ev.target, msg = $('msg'), btn = $('submit');
+    msg.textContent = '';
+    var required = ['name', 'kana', 'company', 'email', 'tel'];
+    for (var i = 0; i < required.length; i++){
+      var el = form.elements[required[i]];
+      if (!el.value.trim()) { msg.textContent = '必須の項目をご入力ください。'; el.focus(); return; }
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) {
+      msg.textContent = 'メールアドレスの形をお確かめください。'; form.elements.email.focus(); return;
+    }
+    var data = {};
+    ['name', 'kana', 'company', 'title', 'email', 'tel', 'referrer', 'note', 'website', 'pay', 'listing'].forEach(function(k){
+      data[k] = form.elements[k] ? form.elements[k].value : '';
+    });
+    var guests = [], blank = null;
+    [].forEach.call($('guests').children, function(d){
+      var g = {};
+      [].forEach.call(d.querySelectorAll('[data-g]'), function(el){ g[el.getAttribute('data-g')] = el.value; });
+      if (!g.name.trim() && !blank) blank = d.querySelector('[data-g="name"]');
+      guests.push(g);
+    });
+    if (blank) { msg.textContent = '同行する方のお名前をご入力ください。'; blank.focus(); return; }
+    data.guests = guests;
+    btn.disabled = true; btn.textContent = '送信しています…';
+    google.script.run
+      .withSuccessHandler(function(res){
+        if (!res || !res.ok) {
+          msg.textContent = (res && res.message) || '送信できませんでした。';
+          btn.disabled = false; btn.textContent = '申し込む'; return;
+        }
+        text('done-no', res.entryNo); $('done-link').href = res.ticketUrl;
+        $('view-form').hidden = true; show('view-done'); window.scrollTo(0, 0);
+      })
+      .withFailureHandler(function(){
+        msg.textContent = '通信がうまくいきませんでした。もう一度お試しください。';
+        btn.disabled = false; btn.textContent = '申し込む';
+      })
+      .submitEntry(data);
+  });
+
+  google.script.url.getLocation(function(loc){
+    var token = loc.parameter && loc.parameter.t;
+    google.script.run.withFailureHandler(fail).withSuccessHandler(function(s){
+      if (!token) { renderForm(s); return; }
+      google.script.run.withFailureHandler(fail).withSuccessHandler(function(t){ renderTicket(t, s.title, token); }).getTicket(token);
+    }).getPublicSettings();
+  });
+})();
+</script>
+</body>
+</html>

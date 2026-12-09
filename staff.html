@@ -102,6 +102,8 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
 
   function $(id){ return document.getElementById(id); }
   function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  // Tables are either numbers (1, 2, …) or the venue's own names (2階A …); only a number reads well with 番.
+  function tableName(no){ return /^\d+$/.test(String(no)) ? no + '番' : String(no); }
   function say(m){ $('msg').textContent = m || ''; }
   function call(){ return google.script.run.withFailureHandler(function(err){ say((err && err.message) || '通信がうまくいきませんでした。'); busy(false); }); }
   function busy(on){ [].forEach.call(document.querySelectorAll('button'), function(b){ b.disabled = on; }); }
@@ -135,7 +137,7 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
       var tags = el('div');
       if (m.kind && m.kind !== '一般' && m.kind !== '同行') tags.appendChild(el('span', 'tag kind', m.kind));
       if (m.pay) tags.appendChild(el('span', m.paid ? 'tag ok' : 'tag warn', m.paid ? '入金 ' + m.paid : '未入金（' + m.pay + '）'));
-      if (m.arrived) tags.appendChild(el('span', 'tag ok', '受付済み ' + m.arrivedAt + (m.table ? '・' + m.table + '番' : '')));
+      if (m.arrived) tags.appendChild(el('span', 'tag ok', '受付済み ' + m.arrivedAt + (m.table ? '・' + tableName(m.table) : '')));
       who.appendChild(tags);
       if (m.note) who.appendChild(el('div', 'meta', '連絡事項：' + m.note));
       if (m.arrived) {
@@ -179,7 +181,7 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
       var s = el('div', 'seat');
       s.appendChild(el('div', 'name', m.name + ' 様'));
       if (m.table) {
-        var no = el('div', 'no', m.table); no.appendChild(el('small', '', '番テーブル')); s.appendChild(no);
+        var no = el('div', 'no', m.table); no.appendChild(el('small', '', /^\d+$/.test(m.table) ? '番テーブル' : 'のテーブル')); s.appendChild(no);
       } else {
         // No number = seated by hand: a guest of honour, an organizer, or every table is full.
         s.appendChild(el('div', 'meta', m.drawn ? 'お席は幹事がご案内します（空きテーブルなし）' : 'お席は幹事がご案内します'));
@@ -236,8 +238,8 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
       $('s-tables-card').hidden = !s.tables.length;
       s.tables.forEach(function(t){
         var c = el('div', 'cell');
-        c.appendChild(el('span', '', t.no + '番'));
-        c.appendChild(el('b', '', t.arrived + '／' + s.perTable));
+        c.appendChild(el('span', '', tableName(t.no)));
+        c.appendChild(el('b', '', t.arrived + '／' + (t.seats || s.perTable)));
         c.appendChild(el('span', '', t.reserved ? '（' + t.reserved + '）' : ' '));
         grid.appendChild(c);
       });

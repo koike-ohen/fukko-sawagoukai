@@ -41,6 +41,9 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
 .seat:first-of-type{border-top:0}
 .seat .no{font-size:64px;font-weight:800;color:var(--accent);line-height:1.15;font-variant-numeric:tabular-nums}
 .seat .no small{font-size:20px;margin-left:4px}
+.floormap{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 6px;background:#fff}
+.floormap b{display:block;font-size:15px;margin-bottom:6px}
+.floormap svg{display:block;width:100%;height:auto;max-height:300px}
 .msg{color:var(--err);font-weight:800;min-height:1em;margin:8px 0}
 .big{font-size:40px;font-weight:800;color:var(--accent);line-height:1.2;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -174,6 +177,43 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
     return card;
   }
 
+  // Where each table sits, copied from the venue's floor plan (くたみやテーブル番号①②, 12/10).
+  // A table missing here simply gets no map, so changing 卓の並び never breaks the screen.
+  var FLOORS = {
+    '2階': { w: 420, h: 470, marks: [[150, 236, '入口・受付'], [14, 206, 'くつ箱']], tables: {
+      99: [14, 14, 110, 120], 95: [286, 14, 120, 48], 90: [286, 76, 120, 48], 85: [286, 138, 120, 48], 80: [286, 200, 120, 48],
+      73: [354, 280, 52, 176], 72: [288, 280, 52, 176], 70: [222, 280, 52, 80], 71: [222, 376, 52, 80],
+      64: [156, 280, 52, 80], 65: [156, 376, 52, 80], 62: [90, 280, 52, 80], 63: [90, 376, 52, 80],
+      60: [24, 280, 52, 80], 61: [24, 376, 52, 80] } },
+    '3階': { w: 400, h: 470, marks: [[14, 372, '入口']], tables: {
+      40: [142, 22, 110, 56], 41: [270, 22, 110, 56], 30: [14, 110, 110, 56], 31: [142, 110, 110, 56], 32: [270, 110, 110, 56],
+      20: [14, 198, 110, 56], 21: [142, 198, 110, 56], 22: [270, 198, 110, 56], 10: [14, 286, 110, 56], 11: [142, 286, 110, 56],
+      12: [270, 286, 110, 56], 1: [14, 388, 110, 56], 2: [142, 388, 110, 56], 3: [270, 388, 110, 56] } }
+  };
+  function floorMap(no){
+    var name = Object.keys(FLOORS).filter(function(f){ return FLOORS[f].tables[no]; })[0];
+    if (!name) return null;
+    var f = FLOORS[name], NS = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 ' + f.w + ' ' + f.h);
+    var add = function(tag, attrs, text){
+      var n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function(k){ n.setAttribute(k, attrs[k]); });
+      if (text != null) n.textContent = text;
+      svg.appendChild(n); return n;
+    };
+    add('rect', { x: 2, y: 2, width: f.w - 4, height: f.h - 4, rx: 8, fill: '#FAFBFD', stroke: '#8A93A6', 'stroke-width': 3 });
+    f.marks.forEach(function(m){ add('text', { x: m[0], y: m[1], 'font-size': 16, 'font-weight': 700, fill: '#0B7285' }, m[2]); });
+    Object.keys(f.tables).forEach(function(k){
+      var r = f.tables[k], on = String(k) === String(no);
+      add('rect', { x: r[0], y: r[1], width: r[2], height: r[3], rx: 6, fill: on ? '#D9480F' : '#fff', stroke: on ? '#D9480F' : '#B7BDC9', 'stroke-width': on ? 4 : 2 });
+      add('text', { x: r[0] + r[2] / 2, y: r[1] + r[3] / 2 + 7, 'text-anchor': 'middle', 'font-size': on ? 22 : 16, 'font-weight': 700, fill: on ? '#fff' : '#8A93A6' }, k);
+    });
+    var box = el('div', 'floormap');
+    box.appendChild(el('b', '', name + 'の ' + no + '番テーブル（オレンジの卓）'));
+    box.appendChild(svg);
+    return box;
+  }
+
   function showSeats(members){
     stopCamera();
     var box = $('seats'); box.textContent = '';
@@ -187,6 +227,13 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
         s.appendChild(el('div', 'meta', m.drawn ? 'お席は幹事がご案内します（空きテーブルなし）' : 'お席は幹事がご案内します'));
       }
       box.appendChild(s);
+    });
+    var shown = {};
+    members.forEach(function(m){
+      if (!m.table || shown[m.table]) return;
+      shown[m.table] = true;
+      var map = floorMap(m.table);
+      if (map) box.appendChild(map);
     });
     view('done'); window.scrollTo(0, 0);
   }

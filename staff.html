@@ -44,6 +44,7 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
 .floormap{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 6px;background:#fff}
 .floormap b{display:block;font-size:15px;margin-bottom:6px}
 .floormap svg{display:block;width:100%;height:auto;max-height:300px}
+.move{margin-top:12px;border:3px solid var(--accent);border-radius:12px;padding:10px 12px;background:#FFF6F0;font-size:17px;font-weight:700;line-height:1.6}
 .msg{color:var(--err);font-weight:800;min-height:1em;margin:8px 0}
 .big{font-size:40px;font-weight:800;color:var(--accent);line-height:1.2;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -228,6 +229,10 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
       }
       box.appendChild(s);
     });
+    // The opening greeting is for everyone on the 2nd floor (venue's request, 12/15); 3rd-floor guests move up afterwards.
+    if (members.some(function(m){ return FLOORS['3階'].tables[m.table]; })) {
+      box.appendChild(el('div', 'move', '3階のお席です。最初のご挨拶は全員2階でお聞きいただき、そのあと3階へご移動ください。'));
+    }
     var shown = {};
     members.forEach(function(m){
       if (!m.table || shown[m.table]) return;

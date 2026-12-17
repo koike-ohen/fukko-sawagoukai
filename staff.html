@@ -128,6 +128,23 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
     }).staffLookup(key, query);
   }
 
+  // Same button on the search card and right after check-in, where a mistake is usually noticed.
+  function undoButton(m){
+    var undo = el('button', 'ghost small', '受付を取り消す'); undo.type = 'button'; undo.style.marginTop = '6px';
+    undo.addEventListener('click', function(ev){
+      ev.preventDefault();
+      if (!confirm(m.name + ' 様の受付を取り消しますか？\n席は空きに戻ります。会費を受け取っていたら、お返しください。')) return;
+      say(''); busy(true);
+      call().withSuccessHandler(function(res){
+        busy(false);
+        if (!res.ok) { say(res.message); return; }
+        view('find');
+        lookup(m.entryNo);
+      }).staffUndo(key, m.entryNo);
+    });
+    return undo;
+  }
+
   function partyCard(p){
     var card = el('div', 'card');
     p.members.forEach(function(m){
@@ -144,20 +161,7 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
       if (m.arrived) tags.appendChild(el('span', 'tag ok', '受付済み ' + m.arrivedAt + (m.table ? '・' + tableName(m.table) : '')));
       who.appendChild(tags);
       if (m.note) who.appendChild(el('div', 'meta', '連絡事項：' + m.note));
-      if (m.arrived) {
-        var undo = el('button', 'ghost small', '受付を取り消す'); undo.type = 'button'; undo.style.marginTop = '6px';
-        undo.addEventListener('click', function(ev){
-          ev.preventDefault();
-          if (!confirm(m.name + ' 様の受付を取り消しますか？')) return;
-          busy(true);
-          call().withSuccessHandler(function(res){
-            busy(false);
-            if (!res.ok) { say(res.message); return; }
-            lookup(m.entryNo);
-          }).staffUndo(key, m.entryNo);
-        });
-        who.appendChild(undo);
-      }
+      if (m.arrived) who.appendChild(undoButton(m));
       row.appendChild(who);
       card.appendChild(row);
     });
@@ -227,6 +231,7 @@ input:focus{outline:3px solid rgba(217,72,15,.3);border-color:var(--accent)}
         // No number = seated by hand: a guest of honour, an organizer, or every table is full.
         s.appendChild(el('div', 'meta', m.drawn ? 'お席は幹事がご案内します（空きテーブルなし）' : 'お席は幹事がご案内します'));
       }
+      s.appendChild(undoButton(m));
       box.appendChild(s);
     });
     // The opening greeting is for everyone on the 2nd floor (venue's request, 12/15); 3rd-floor guests move up afterwards.

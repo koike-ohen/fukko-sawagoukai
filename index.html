@@ -77,8 +77,8 @@ a.link{display:block;margin-top:16px;padding:14px;border:2px solid var(--accent)
         <input type="text" id="company" name="company" maxlength="60" autocomplete="organization" required></div>
       <div class="field"><label for="jobtitle">役職</label>
         <input type="text" id="jobtitle" name="title" maxlength="40" autocomplete="organization-title"></div>
-      <div class="field"><label for="email">メールアドレス<span class="req">必須</span><span class="hint">受付票のご案内をお送りします</span></label>
-        <input type="email" id="email" name="email" maxlength="120" autocomplete="email" inputmode="email" required></div>
+      <div class="field"><label for="email">メールアドレス<span class="hint">任意。空欄のままでも申し込めます</span></label>
+        <input type="email" id="email" name="email" maxlength="120" autocomplete="email" inputmode="email"></div>
       <div class="field"><label for="tel">携帯電話<span class="req">必須</span><span class="hint">当日のご連絡用です</span></label>
         <input type="tel" id="tel" name="tel" maxlength="20" autocomplete="tel" inputmode="tel" required></div>
 
@@ -226,18 +226,21 @@ a.link{display:block;margin-top:16px;padding:14px;border:2px solid var(--accent)
     ev.preventDefault();
     var form = ev.target, msg = $('msg'), btn = $('submit');
     msg.textContent = '';
-    var required = ['name', 'kana', 'company', 'email', 'tel'];
+    var required = ['name', 'kana', 'company', 'tel'];
     for (var i = 0; i < required.length; i++){
       var el = form.elements[required[i]];
       if (!el.value.trim()) { msg.textContent = '必須の項目をご入力ください。'; el.focus(); return; }
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) {
+    var mail = form.elements.email.value.trim();
+    if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
       msg.textContent = 'メールアドレスの形をお確かめください。'; form.elements.email.focus(); return;
     }
     var data = {};
     ['name', 'kana', 'company', 'title', 'email', 'tel', 'referrer', 'note', 'website', 'pay', 'listing'].forEach(function(k){
       data[k] = form.elements[k] ? form.elements[k].value : '';
     });
+    // The server still requires an address, so a blank one goes to the organizers' inbox.
+    if (!mail) data.email = 'fukko.sawagoukai@gmail.com';
     var guests = [], blank = null;
     [].forEach.call($('guests').children, function(d){
       var g = {};
